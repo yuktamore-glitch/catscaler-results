@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CATScaler decision layer: project review</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2430;--mute:#5d6878;--line:#e2e6ec;--acc:#2f5fb3;--accl:#e8eef9;--ok:#2e7d4f;--okl:#e5f3ea;--run:#b07a00;--runl:#fff4d6;--todo:#7b8494;--todol:#eef0f3;--bad:#b3392f;--badl:#fbe9e7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+header{background:#1d2a44;color:#fff;padding:18px 28px 0}
+header h1{margin:0;font-size:20px;font-weight:600}
+header .sub{color:#b9c4d8;font-size:13px;margin:4px 0 14px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#c9d3e6;padding:9px 14px;font:inherit;cursor:pointer;border-radius:6px 6px 0 0}
+nav button:hover{background:#2a3a5c;color:#fff}
+nav button.on{background:var(--bg);color:var(--ink);font-weight:600}
+main{max-width:1150px;margin:0 auto;padding:22px 28px 60px}
+section{display:none}section.on{display:block}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:14.5px;margin:18px 0 8px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .v{font-size:24px;font-weight:650}
+.kpi .l{color:var(--mute);font-size:12.5px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.done{background:var(--okl);color:var(--ok)}.running{background:var(--runl);color:var(--run)}.todo{background:var(--todol);color:var(--todo)}.risk{background:var(--badl);color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+code{font:12.5px Consolas,monospace;background:#f0f2f6;padding:1px 5px;border-radius:4px}
+.muted{color:var(--mute)}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:6px 0 4px}
+.node{flex:1 1 120px;min-width:118px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;cursor:pointer;background:#fff;font-size:12.5px;text-align:center;transition:.12s}
+.node.base{background:#f1f2f4}.node.new{background:var(--accl);border-color:#bcd0f0}
+.node:hover,.node.sel{outline:2px solid var(--acc)}
+.arrow{align-self:center;color:#98a2b3;font-size:16px}
+.detail{margin-top:12px;border-left:3px solid var(--acc);padding:10px 14px;background:#fff;border-radius:0 8px 8px 0;min-height:60px}
+.mod{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px}
+.mod summary{padding:10px 14px;cursor:pointer;display:flex;gap:10px;align-items:center;list-style:none}
+.mod summary::-webkit-details-marker{display:none}
+.mod summary .nm{font:600 13.5px Consolas,monospace;flex:0 0 230px}
+.mod summary .ds{flex:1;color:var(--mute)}
+.mod .body{padding:0 14px 12px 14px;border-top:1px solid var(--line)}
+.filter{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.filter button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:12.5px}
+.filter button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar{height:8px;background:#eceff3;border-radius:4px;position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.corr{display:flex;align-items:center;gap:8px}
+.corr .track{flex:1;height:10px;background:#eceff3;position:relative;border-radius:5px}
+.corr .track:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#8a94a6}
+.corr .track i{position:absolute;top:0;bottom:0;border-radius:5px}
+.step{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.step:last-child{border:0}
+.step .dot{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.dot.done{background:var(--ok)}.dot.running{background:var(--run)}.dot.todo{background:#b6bdc8}
+.note{background:var(--runl);border:1px solid #ecd391;border-radius:8px;padding:10px 12px;font-size:13px}
+.warn{background:var(--badl);border:1px solid #efc3bd;border-radius:8px;padding:10px 12px;font-size:13px}
+a{color:var(--acc)}
+.dec h4{margin:0 0 4px;font-size:14px}
+.dec .why{font-size:13px}
+.dec .src{font-size:12px;color:var(--mute);margin-top:6px}
+.small{font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>CATScaler-conditioned replica selection: project review</h1>
+  <div class="sub">Branch <code style="background:#2a3a5c;color:#e5ebf6">feature/decision-layer</code> on the <code style="background:#2a3a5c;color:#e5ebf6">catscaler-reproduction</code> baseline (dd8b864) · Updated 24 Dec 2026, 14:10 · Every number on this page comes from the code or a completed run · <a href="./" style="color:#cfe0ff">results dashboard</a></div>
+  <nav id="nav">
+    <button data-t="overview" class="on">Overview</button>
+    <button data-t="arch">Architecture</button>
+    <button data-t="modules">Modules</button>
+    <button data-t="tests">Tests</button>
+    <button data-t="decisions">Design decisions</button>
+    <button data-t="data">Data findings</button>
+    <button data-t="runs">Run status</button>
+    <button data-t="review">Open issues</button>
+    <button data-t="paper">Paper</button>
+  </nav>
+</header>
+<main>
+
+<!-- OVERVIEW -->
+<section id="overview" class="on">
+  <div class="grid g4">
+    <div class="card kpi"><div class="v">20</div><div class="l">new files: decision layer, testbed, dashboard, tests (2,288 lines)</div></div>
+    <div class="card kpi"><div class="v" style="color:var(--ok)">17 / 17</div><div class="l">tests passing (8 baseline + 9 new)</div></div>
+    <div class="card kpi"><div class="v">−58%</div><div class="l">scaling churn vs. direct CATScaler (test split, 7 of 8 functions)</div></div>
+    <div class="card kpi"><div class="v">4,002 / 4,004</div><div class="l">QAOA decisions equal to the exact optimum (timing probe)</div></div>
+  </div>
+  <h3>Research question</h3>
+  <div class="card">Given the same CATScaler prediction and the same candidate set, does a cost-, SLO- and stability-aware selection layer choose a better operational replica count than applying the LightGBM estimate directly? And how does QAOA compare with the exact classical optimum on the identical problem?</div>
+  <h3>Headline results so far (test split, 8 functions, SLO = utilisation-overload proxy)</h3>
+  <div class="card">
+    <table><thead><tr><th>Policy</th><th class="n">SLO viol.</th><th class="n">Replica-min</th><th class="n">Churn</th></tr></thead><tbody>
+      <tr><td>E1 Kubernetes HPA</td><td class="n">0.66%</td><td class="n">404,850</td><td class="n">9,936</td></tr>
+      <tr><td>E2 CATScaler, plan applied directly</td><td class="n">4.87%</td><td class="n">338,402</td><td class="n">4,734</td></tr>
+      <tr><td>E2b control: block peak held, k = 0</td><td class="n">3.70%</td><td class="n">356,485</td><td class="n">2,008</td></tr>
+      <tr><td><b>E3 decision layer (exact)</b></td><td class="n"><b>3.77%</b></td><td class="n"><b>335,518</b></td><td class="n"><b>1,976</b></td></tr>
+      <tr><td>E3w weighted score</td><td class="n">14.52%</td><td class="n">323,148</td><td class="n">1,932</td></tr>
+      <tr><td>Oracle (perfect foresight)</td><td class="n">0.00%</td><td class="n">370,806</td><td class="n">34,729</td></tr>
+    </tbody></table>
+    <ul class="small" style="margin:10px 0 0">
+      <li><b>Robust:</b> churn −58% vs. CATScaler (7 of 8 functions, Wilcoxon p = 0.016); 21% fewer replica-minutes than HPA (8 of 8, p = 0.0078).</li>
+      <li><b>Not robust:</b> replica-minutes −0.9% (6 of 8, p = 0.31) and violations 4.87% → 3.77% (lower for only 3 of 8, p = 0.81) vs. CATScaler.</li>
+      <li><b>Worse:</b> bursty hours, 6.17% violations vs. 5.47% for CATScaler.</li>
+      <li><b>Weighted score fails as predicted:</b> 14.5% violations.</li>
+      <li><b>Stability term inactive</b> at weights 0.7 / 0.3: removing it changes no decision.</li>
+    </ul>
+  </div>
+  <h3>Where things stand</h3>
+  <div class="grid g2">
+    <div class="card">
+      <b>Done</b>
+      <ul class="small">
+        <li>Decision layer: candidate window, feasibility filter, exact solver, QUBO with penalty proof, QAOA (X and XY mixers, NumPy and Qiskit Aer)</li>
+        <li>Forecaster and LightGBM retrained (test MSE 0.339)</li>
+        <li>Validation selection: u_dec = 0.75, regime thresholds per function</li>
+        <li>Test replay of HPA, CATScaler, controls, decision layer and ablations</li>
+        <li>QAOA timing probe: ~150 ms per decision vs. ~10 µs for enumeration</li>
+        <li>Local process testbed built and smoke-tested (measured P95)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>Still running or to do</b>
+      <ul class="small">
+        <li>QAOA arms on the full test replay (XY 10 seeds, X 5 seeds)</li>
+        <li>Sensitivity: k = 1–4, weight grid, u_dec</li>
+        <li>QAOA benchmark grid, penalty sweep, noisy Qiskit check</li>
+        <li>Testbed profiling and 24 live runs with measured P95</li>
+        <li>Word manuscript</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="arch">
+  <h2>Prediction-to-decision pipeline</h2>
+  <p class="muted small">Click a stage. Grey = existing reproduction (unchanged). Blue = new decision layer.</p>
+  <div class="flow" id="flow"></div>
+  <div class="detail" id="flowDetail"><span class="muted">Select a stage to see what it does, its inputs and outputs, and the file that implements it.</span></div>
+  <h3>Policies compared (all receive identical cached forecasts)</h3>
+  <table>
+    <thead><tr><th>ID</th><th>Policy</th><th>Window k</th><th>Objective</th><th>Solver</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>E1</td><td>Kubernetes HPA</td><td>–</td><td>60% target, 10% tolerance</td><td>–</td><td>Reactive baseline</td></tr>
+      <tr><td>E2</td><td>CATScaler (apply plan)</td><td>–</td><td>–</td><td>–</td><td>Predictive baseline, per-minute plan</td></tr>
+      <tr><td>E2b</td><td>CATScaler peak-hold</td><td>0</td><td>–</td><td>exact</td><td>Control: isolates the hold-and-peak rule from candidate selection</td></tr>
+      <tr><td>E3</td><td>+ strict-SLO</td><td>2</td><td>filter; 0.7 cost + 0.3 movement</td><td>exact</td><td>Classical decision (reference)</td></tr>
+      <tr><td>E3w</td><td>+ weighted</td><td>2</td><td>0.4 / 0.4 / 0.2</td><td>exact</td><td>Shows the weighted score failing</td></tr>
+      <tr><td>E4</td><td>+ QUBO/QAOA</td><td>2</td><td>same as E3</td><td>QAOA X, XY</td><td>Proposed quantum arm</td></tr>
+      <tr><td>E5</td><td>no cost</td><td>2</td><td>movement only</td><td>QAOA XY</td><td>Ablation</td></tr>
+      <tr><td>E6</td><td>no SLO</td><td>2</td><td>no filter</td><td>QAOA XY</td><td>Ablation</td></tr>
+      <tr><td>E7</td><td>no stability</td><td>2</td><td>cost only</td><td>QAOA XY</td><td>Ablation</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- MODULES -->
+<section id="modules">
+  <h2>Modules on the feature branch</h2>
+  <div class="filter" id="modFilter">
+    <button class="on" data-f="all">All</button><button data-f="new">New</button><button data-f="base">Baseline (unchanged)</button>
+  </div>
+  <div id="modList"></div>
+</section>
+
+<!-- TESTS -->
+<section id="tests">
+  <h2>Test suite: 17 passed, 0 failed <span class="pill done">pytest, 14.0 s</span></h2>
+  <div class="filter" id="testFilter">
+    <button class="on" data-f="all">All</button><button data-f="new">New (9)</button><button data-f="base">Baseline (8)</button>
+  </div>
+  <table><thead><tr><th>Test</th><th>Checks</th><th>Spec</th><th>Result</th></tr></thead><tbody id="testBody"></tbody></table>
+</section>
+
+<!-- DECISIONS -->
+<section id="decisions">
+  <h2>Design decisions and why</h2>
+  <div class="grid g2" id="decList"></div>
+</section>
+
+<!-- DATA -->
+<section id="data">
+  <h2>Does function delay track per-pod load?</h2>
+  <p class="small">The plan was to calibrate the latency/SLO model on the trace's real per-minute <b>function delay</b>. Before fitting anything, I checked the Spearman rank correlation between delay and per-pod utilisation (max of CPU and memory usage fraction) over all minutes, for the 8 replay functions.</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>Function</th><th class="n">Minutes</th><th class="n">Delay median (ms)</th><th class="n">Delay p95 (ms)</th><th class="n">Util median</th><th class="n">Util p99.9</th><th style="width:34%">ρ(delay, util) &nbsp;<span class="muted">−1 … 0 … +1</span></th></tr></thead>
+      <tbody id="corrBody"></tbody>
+    </table>
+  </div>
+  <div class="note" style="margin-top:12px"><b>Reading.</b> Five of the eight correlations are negative, and none is strong and positive across functions. Utilisation rarely exceeds 0.5, because the platform keeps pods lightly loaded. In this trace, delay is driven by something other than per-pod load, so a model of "latency as a function of replica count" fitted to it would be unsupported. As committed in the preview beforehand, the SLO falls back to the repository's <b>utilisation-overload proxy</b> (CPU or memory &gt; 0.9). The paper reports this check as a finding and never calls the proxy P95.</div>
+</section>
+
+<!-- RUNS -->
+<section id="runs">
+  <h2>Run plan and progress</h2>
+  <div class="card" id="runList"></div>
+  <h3>Forecaster: retrain vs. original repository run (test split)</h3>
+  <div class="card">
+    <table><thead><tr><th>Run</th><th class="n">MSE</th><th class="n">MAE</th><th class="n">RMSE</th><th class="n">Epochs</th></tr></thead><tbody>
+      <tr><td>Retrain (this work, CPU)</td><td class="n">0.339</td><td class="n">0.325</td><td class="n">0.582</td><td class="n">14</td></tr>
+      <tr><td>Original repository run</td><td class="n">0.336</td><td class="n">0.322</td><td class="n">0.580</td><td class="n">10</td></tr>
+      <tr><td>CATScaler paper</td><td class="n">0.042</td><td class="n">0.096</td><td class="n">0.205</td><td class="n">–</td></tr>
+      <tr><td>Naive last value</td><td class="n">0.375</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+    </tbody></table>
+  </div>
+</section>
+
+<!-- REVIEW -->
+<section id="review">
+  <h2>Self-review: known issues and risks</h2>
+  <p class="small muted">Found by reviewing my own code and design. Each has a planned fix or a reporting rule.</p>
+  <table><thead><tr><th>#</th><th>Issue</th><th>Severity</th><th>Plan</th></tr></thead><tbody id="issueBody"></tbody></table>
+</section>
+
+<!-- PAPER -->
+<section id="paper">
+  <h2>Paper</h2>
+  <div class="card">
+    <p>The manuscript is in preparation and is not public yet. Filled so far: retrained baseline, validation sweep, test-split comparison, regime breakdown and ablation. Pending: QAOA results, sensitivity and the live testbed.</p>
+    <p class="small muted">Final deliverable: an IEEE two-column Word file, generated once the result tables are filled from saved run outputs.</p>
+  </div>
+</section>
+</main>
+
+<script>
+// ---- tabs
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  window.scrollTo(0,0);
+});
+
+// ---- architecture
+const stages=[
+ {n:'Trace / Prometheus',c:'base',f:'catscaler/data/huawei.py',d:'Per-minute CPU, memory, requests, instances and limits. Huawei Private 2023: 141 days over 235 calendar days, 200 functions. The live path would query Prometheus via service.py.',io:'out: history window, T = 144 min'},
+ {n:'CATScaler forecast',c:'base',f:'catscaler/models/catscaler.py',d:'RevIN + moving-average trend/residual split + convolution-augmented attention encoder + MLP decoder. Forecasts CPU and memory usage 144 min ahead. Unchanged.',io:'out: forecast per minute'},
+ {n:'LightGBM estimate p',c:'base',f:'catscaler/scaling/train_scaler.py',d:'Maps forecast, history, time features and a 60% target utilisation to an instance count per future minute. Unchanged.',io:'out: per-minute plan p_τ'},
+ {n:'Candidate window',c:'new',f:'catscaler/decision/core.py · candidate_window',d:'Block peak p = max plan over [i+startup, i+startup+10). C_k(p) = {max(r_min, p−k) … min(r_max, p+k)}, with p clamped first.',io:'k ∈ {0,1,2,3,4}; m ≤ 2k+1'},
+ {n:'Score + SLO filter',c:'new',f:'catscaler/decision/core.py · build_problem',d:'Peak forecast utilisation for each candidate, û(r) = max(cpu_pred/(r·cpu_lim), mem_pred/(r·mem_lim)). Hard filter û ≤ u_dec; q = w_c·Ĉ + w_r·R̂ on the survivors. Empty set → largest candidate, flagged.',io:'out: identical (candidates, q) for every solver'},
+ {n:'Exact enumeration',c:'new',f:'catscaler/decision/core.py · solve_exact',d:'argmin q with ties broken toward the larger replica count. Reference optimum for the QAOA gap.',io:'O(m)'},
+ {n:'QUBO + QAOA',c:'new',f:'catscaler/decision/qubo.py, qaoa.py',d:'E(x) = Σ q_i x_i + P(Σx_i − 1)², P = max q + δ (Proposition 1). X mixer from |+⟩^m, or XY ring mixer from the W state. COBYLA, then sampling; non-one-hot samples are never used.',io:'depth 1–4, 1,024/4,096 shots, 10 seeds'},
+ {n:'ResourceManager',c:'base',f:'catscaler/scaling/manager.py',d:'FIFO plan queue, cool-down (3 min), temporal-interval check, lead time (2 min), bounds. Receives r* held over the plan. Unchanged.',io:'out: scale calls (dry-run backend in replay)'},
+ {n:'Replay metrics',c:'new',f:'catscaler/decision/simulate_decision.py',d:'Effective capacity with start-up delay, utilisation-proxy SLO violation (> 0.9), replica-minutes, churn, actions, per-regime breakdown, decision statistics, QAOA feasibility and timing.',io:'out: JSON per policy × function × seed'}
+];
+const flow=document.getElementById('flow');
+stages.forEach((s,i)=>{
+  const d=document.createElement('div');d.className='node '+s.c;d.textContent=s.n;
+  d.onclick=()=>{document.querySelectorAll('.node').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');
+    document.getElementById('flowDetail').innerHTML=`<b>${s.n}</b> <span class="pill ${s.c==='new'?'running':'todo'}" style="${s.c==='new'?'background:var(--accl);color:var(--acc)':''}">${s.c==='new'?'new':'baseline, unchanged'}</span><div style="margin:6px 0">${s.d}</div><div class="small muted">${s.io} · <code>${s.f}</code></div>`;};
+  flow.appendChild(d);
+  if(i<stages.length-1){const a=document.createElement('div');a.className='arrow';a.textContent='→';flow.appendChild(a);}
+});
+
+// ---- modules
+const mods=[
+ {n:'decision/core.py',k:'new',s:'done',l:111,d:'Candidate window, normalised scores, hard-filter strict-SLO, weighted and no-SLO modes, exact solver with tie-break.',fn:['candidate_window(p,k,r_min,r_max)','build_problem(window,util_hat,r_prev,u_slo,weights,r_scale,mode)','solve_exact(prob)','argmin_tiebreak(q,r)'],t:'test_window_basic_and_bounds, test_weights_and_inputs_rejected, test_strict_never_infeasible, test_illustrative_example_matches_phase1'},
+ {n:'decision/qubo.py',k:'new',s:'done',l:60,d:'One-hot QUBO terms and matrix (factor-2 convention), all-bitstring energies, brute force, Proposition-1 penalty check.',fn:['default_penalty(q,delta)','qubo_matrix(q,P)','bitstring_energies(q,P)','brute_force(q,P)','penalty_ok(q,P)'],t:'test_qubo_ground_state_matches_exact, test_small_penalty_breaks_onehot'},
+ {n:'decision/qaoa.py',k:'new',s:'done',l:203,d:'Exact NumPy statevector QAOA (X mixer over 2^m states; XY mixer in the m-dim one-hot subspace), sampling and decoding; the equivalent Qiskit circuits; Aer sampling with depolarising noise.',fn:['NumpyQAOA(q,r,P,depth,mixer).run(shots,seed)','solve_qaoa(prob,...)','qiskit_circuit(q,P,params,depth,mixer)','qiskit_sample(..., noisy)'],t:'test_qaoa_decodes_feasible_and_reaches_optimum[x|xy], test_numpy_engine_matches_qiskit_statevector'},
+ {n:'decision/simulate_decision.py',k:'new',s:'done',l:322,d:'Two stages. precompute caches CATScaler+LightGBM plans per forecast time (torch). replay runs E1–E7 and controls in parallel across functions on identical plans, with a per-regime breakdown.',fn:['precompute(--scaler)','replay(--split, --policies, --extra, --seeds)','decision_policy(P,cfg,a,seed)','regimes(arr,thresholds)'],t:'Validation sweep and test replay run'},
+ {n:'decision/bench_qaoa.py',k:'new',s:'done',l:180,d:'Draws real strict-SLO problems from cached test plans for k=1–4; depth × mixer × shots × 10-seed grid; penalty sweep; Qiskit Aer noiseless and noisy cross-check.',fn:['grid','penalty','qiskit'],t:'Runs after the test replay'},
+ {n:'decision/delay_data.py',k:'new',s:'done',l:53,d:'Separate function-delay cache aligned to the main cache, kept apart so baseline function selection is unchanged.',fn:['build_delay_cache','load_delay'],t:'Built: (203040, 200), 52.5% NaN overall'},
+ {n:'tests/test_decision.py',k:'new',s:'done',l:105,d:'Nine tests mapping to acceptance tests AT-01…AT-07 of the requirements document.',fn:[],t:'9 / 9 pass'},
+ {n:'models/catscaler.py, predictor.py',k:'base',s:'done',l:214,d:'CATScaler forecaster and inference.',fn:[],t:'baseline tests pass'},
+ {n:'decision/report.py',k:'new',s:'done',l:128,d:'Aggregates saved replay files into paper tables: means, Wilcoxon tests, bootstrap CIs, per-regime tables.',fn:['load_replay','wilcoxon','bootstrap_rel','regime_table'],t:''},
+ {n:'testbed/replica.py, lb.py, loadgen.py',k:'new',s:'done',l:206,d:'Single-worker HTTP replica processes, a random-routing load balancer and an open-loop Poisson load generator. Measures real HTTP latency on this PC; not Kubernetes.',fn:[],t:'Smoke test: 4 replicas, P95 507 ms at load 0.5, 1,056 ms at 0.9'},
+ {n:'testbed/pool.py, profile.py, latency_model.py, run_live.py',k:'new',s:'done',l:524,d:'Replica pool behind the same ResourceManager, steady-state P95 profiling, P95 latency model with hold-out check, and the live closed-loop runner.',fn:['ProcessPoolBackend.scale','P95Model.fit / predict','run_live --policy'],t:'Profiling and live runs pending'},
+ {n:'dashboard/app.py, index.html, snapshot.py',k:'new',s:'done',l:396,d:'Live results dashboard that reads saved outputs, and a shareable snapshot builder.',fn:[],t:''},
+ {n:'scaling/features.py, train_scaler.py',k:'base',s:'done',l:179,d:'LightGBM features and instance regressor, retrained (test MAE 5.97 pods).',fn:[],t:''},
+ {n:'scaling/manager.py',k:'base',s:'done',l:92,d:'ResourceManager: queue, cool-down, interval check, lead, bounds.',fn:[],t:'test_manager_cooldown_and_timing passes'},
+ {n:'scaling/simulate.py',k:'base',s:'done',l:157,d:'Original replay (HPA / CATScaler / oracle). Reused, not modified: capacity_series, evaluate, hpa_policy.',fn:[],t:''}
+];
+function renderMods(f){
+  const L=document.getElementById('modList');L.innerHTML='';
+  mods.filter(m=>f==='all'||m.k===f).forEach(m=>{
+    const e=document.createElement('details');e.className='mod';
+    e.innerHTML=`<summary><span class="nm">${m.n}</span><span class="ds">${m.d.split('.')[0]}.</span><span class="pill ${m.s==='done'?'done':'running'}">${m.k==='base'?'baseline':'new'} · ${m.l} lines</span></summary>
+      <div class="body"><p class="small">${m.d}</p>${m.fn.length?'<div class="small"><b>Interface</b><br>'+m.fn.map(x=>'<code>'+x+'</code>').join(' &nbsp;')+'</div>':''}${m.t?'<p class="small muted" style="margin-bottom:0"><b>Tests / status:</b> '+m.t+'</p>':''}</div>`;
+    L.appendChild(e);});
+}
+renderMods('all');
+document.querySelectorAll('#modFilter button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#modFilter button').forEach(x=>x.classList.toggle('on',x===b));renderMods(b.dataset.f);});
+
+// ---- tests
+const tests=[
+ ['test_window_basic_and_bounds','C_2(8)=[6..10]; clamping at both bounds; p outside the range; k=0; uniqueness; k&lt;0 rejected','AT-01','new'],
+ ['test_weights_and_inputs_rejected','Negative weights, NaN utilisation and non-positive SLO rejected; Ĉ spans 0…1','AT-02','new'],
+ ['test_strict_never_infeasible','2,000 random problems: strict mode never picks an infeasible candidate when one is feasible; otherwise falls back to the largest','AT-03','new'],
+ ['test_illustrative_example_matches_phase1','DP-I example: weighted (0.4,0.4,0.2) → 6 (violates); hard filter → 7 from {7,8,9,10}','DP-I','new'],
+ ['test_qubo_ground_state_matches_exact','300 random q (m ≤ 8): brute-force ground state is one-hot at argmin q; Proposition 1 ordering; xᵀQx + P = E(x)','AT-04/05','new'],
+ ['test_small_penalty_breaks_onehot','P below min q → the zero state wins (shows why the bound matters)','AT-05','new'],
+ ['test_qaoa_decodes_feasible_and_reaches_optimum[x]','X-mixer QAOA returns a feasible candidate equal to the exact choice','AT-06/07','new'],
+ ['test_qaoa_decodes_feasible_and_reaches_optimum[xy]','XY-mixer QAOA: 100% feasible samples; equals the exact choice','AT-06/07','new'],
+ ['test_numpy_engine_matches_qiskit_statevector','NumPy engine probabilities = Qiskit Statevector to 1e-9, m ∈ {2,3,5}, both mixers','engine','new'],
+ ['test_revin_roundtrip','RevIN normalise/denormalise identity','baseline','base'],
+ ['test_decomposition_sums_back','Trend + residual = input','baseline','base'],
+ ['test_all_models_shapes','Every registered model outputs (B, P, N)','baseline','base'],
+ ['test_catscaler_learns_sine','CATScaler fits a sine','baseline','base'],
+ ['test_required_pods','Pods needed at the target utilisation','baseline','base'],
+ ['test_manager_cooldown_and_timing','ResourceManager cool-down and lead-time behaviour','baseline','base'],
+ ['test_capacity_delay','Scale-up arrives after the start-up delay','baseline','base'],
+ ['test_hpa_scales_up_after_load','HPA rule scales up after load rises','baseline','base']
+];
+function renderTests(f){document.getElementById('testBody').innerHTML=tests.filter(t=>f==='all'||t[3]===f).map(t=>`<tr><td><code>${t[0]}</code></td><td class="small">${t[1]}</td><td class="small">${t[2]}</td><td><span class="pill done">passed</span></td></tr>`).join('');}
+renderTests('all');
+document.querySelectorAll('#testFilter button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#testFilter button').forEach(x=>x.classList.toggle('on',x===b));renderTests(b.dataset.f);});
+
+// ---- decisions
+const decs=[
+ ['Hard-filter strict-SLO, not a finite penalty M','A finite infeasibility penalty can let an infeasible candidate win if M is too small, and it changes the problem the solvers see. Infeasible candidates are removed first, so exact and QAOA receive the identical filtered set and scores.','Readiness blueprint §5.2; requirements §5.2'],
+ ['SLO = utilisation-overload proxy (&gt; 0.9)','Function delay does not track per-pod load in this trace (see Data findings), so a delay-calibrated latency model is unsupported. The proxy is labelled as such everywhere; live P95 is listed as a limitation.','Requirements §2.1 measurement rule'],
+ ['One decision per forecast, held','The plan is refreshed every 10 min. Deciding once per refresh makes QAOA tractable for every decision (thousands, not millions) and matches when the manager can act. E2b (k = 0) isolates any effect of the hold-and-peak rule.','Engineering; control added for fairness'],
+ ['Peak forecast load over the block','Feasibility uses the maximum forecast load over the minutes the decision covers, which is conservative for bursts.','Requirements §8.2 (decision horizon from start-up delay)'],
+ ['Decision threshold u_dec chosen on validation','The forecast is imperfect, so a ceiling below 0.9 can buy safety. The value is selected on the validation split by a fixed rule, and a test-split sweep shows the full cost–SLO trade-off rather than one point.','Avoids tuning on test'],
+ ['Penalty P = max q + δ','Proposition 1: with q ≥ 0 and P &gt; max q, every one-hot state lies below every other state. The penalty sweep checks this empirically, including values below the bound.','Survey §XI; requirements FR-08'],
+ ['Two QAOA engines','An exact NumPy statevector engine for every replay decision (fast), proven identical to the Qiskit circuits by a test. Qiskit Aer for sampling and the noisy subset.','Reproducibility + speed'],
+ ['Ties go to the larger replica count','The safer choice, applied in every solver so classical and QAOA cannot differ on ties.','Consistency (AT-07)'],
+ ['Baseline left untouched','New package only. Retrain under new run names so the committed outputs remain the reference. The delay cache is separate so function selection does not change.','Requirements §1.2']
+];
+document.getElementById('decList').innerHTML=decs.map(d=>`<div class="card dec"><h4>${d[0]}</h4><div class="why">${d[1]}</div><div class="src">Basis: ${d[2]}</div></div>`).join('');
+
+// ---- correlation table (measured)
+const corr=[[194,202319,111.3,400.0,0.399,0.842,0.07],[72,202308,9.8,17.0,0.165,0.314,-0.34],[195,202279,5.8,9.4,0.097,0.371,-0.19],[27,202288,1.3,2.0,0.415,0.593,0.47],[65,202256,77.2,122.0,0.314,0.447,-0.46],[15,200862,5.9,9.9,0.177,0.709,-0.30],[150,199421,7.5,10.6,0.302,0.481,-0.33],[33,196584,2.5,3.2,0.330,0.463,0.57]];
+document.getElementById('corrBody').innerHTML=corr.map(r=>{const v=r[6],w=Math.abs(v)*50,left=v<0?50-w:50,col=v<0?'#c4574c':'#3d7fd1';
+ return `<tr><td>${r[0]}</td><td class="n">${r[1].toLocaleString()}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td><td><div class="corr"><div class="track"><i style="left:${left}%;width:${w}%;background:${col}"></i></div><b style="width:42px;text-align:right">${v>0?'+':''}${v.toFixed(2)}</b></div></td></tr>`}).join('');
+
+// ---- runs
+const runs=[
+ ['done','Environment','venv: torch 2.16.0 CPU, Qiskit 2.6.3, Aer 0.18.4, LightGBM 4.7.0, XGBoost 3.5.0, SciPy 1.18.1, scikit-learn 1.10.0. LightGBM needed vcomp140.dll copied from scikit-learn inside the venv.'],
+ ['done','Data','7 Huawei Private 2023 zips (~156 MB, sizes verified), extracted, main cache (6, 203040, 200), delay cache (203040, 200).'],
+ ['done','Forecaster retrain','Test MSE 0.339 / MAE 0.325 / RMSE 0.582 (repository run 0.336 / 0.322 / 0.580); early stop at epoch 14.'],
+ ['done','LightGBM scaler retrain','outputs/scaler_rerun; Table VII comparison (ElasticNet / RF / XGBoost / LightGBM / formula).'],
+ ['done','Plan cache','precompute val and test plans for 8 functions (CATScaler + LightGBM run once, shared by all policies).'],
+ ['done','Validation selection','Selected u_dec = 0.75 (violation 1.68% vs E2 1.91%); regime thresholds fixed per function.'],
+ ['done','QAOA timing probe','Function 72, 2,002 decisions: XY 100% exact match, X 99.9%; ~150 ms per QAOA decision vs ~10 µs enumeration.'],
+ ['done','Test replay: classical arms','E1, E2, E2b, E3, E3w, E5–E7 (exact) on the test split; per-regime; Wilcoxon tests.'],
+ ['running','Test replay: QAOA arms','E4 XY (10 seeds) and X (5 seeds).'],
+ ['todo','Sensitivity','k ∈ {1,2,3,4}; weight grid; u_dec sweep on test (trade-off curve).'],
+ ['todo','QAOA benchmark','200 problems per k × depth 1–4 × X/XY × 1,024/4,096 shots × 10 seeds; penalty sweep; Qiskit Aer noiseless/noisy subset.'],
+ ['todo','Testbed profiling','P95 grid over replicas × load; latency model fitted and checked on off-grid hold-out runs.'],
+ ['todo','Live runs','HPA, CATScaler, E2b, E3 (utilisation / P95 feasibility), QAOA on four trace segments.'],
+ ['todo','Manuscript','IEEE two-column Word file; every table and figure regenerated from saved JSON/CSV; AI-use disclosure.']
+];
+document.getElementById('runList').innerHTML=runs.map((r,i)=>`<div class="step"><div class="dot ${r[0]}">${r[0]==='done'?'✓':i+1}</div><div><b>${r[1]}</b> <span class="pill ${r[0]}">${r[0]==='todo'?'pending':r[0]}</span><div class="small muted">${r[2]}</div></div></div>`).join('');
+
+// ---- issues
+const issues=[
+ ['LightGBM is fitted on validation-split forecasts, so validation replay is in-sample for LightGBM.','medium','State it. Use validation only to choose u_dec and regime thresholds; report on test only.'],
+ ['regimes() fell back to quantiles of the split it is given, which on test would be test-informed thresholds.','fixed','Thresholds now come from validation only; a test replay refuses to run without them.'],
+ ['Exact-enumeration timing includes Python overhead, so it overstates the cost of an O(m) scan.','low','Report as an upper bound and compare like-for-like (both in Python).'],
+ ['The hard filter shrinks m, so many QAOA problems are small (m = 2–3), which makes QAOA look easier.','medium','Report the m histogram; the benchmark groups results by m and k; k = 4 gives larger m.'],
+ ['Window radius k is in absolute replicas; for large functions (p ≈ 40) a ±2 window is only ±5%.','medium','Report per-function p; discuss a relative-window extension as future work.'],
+ ['The replay assumes demand is independent of pod count and a fixed 2-min start-up.','inherent','Inherited from the repository; stated as a threat to validity.'],
+ ['No Kubernetes cluster on this machine (no system-wide installs).','inherent','A local process-level testbed measures real HTTP P95; the paper says plainly it is not Kubernetes.'],
+ ['The reproduced CATScaler does not match the paper\'s accuracy (retrained MSE 0.339 vs 0.042 at P144).','inherent','Use the reproduced baseline as it exists; report the gap.'],
+ ['XY mixer uses one Trotter step per layer in ring order.','low','Stated in the method; identical in the NumPy and Qiskit circuits (tested).'],
+ ['The stability term never changes a decision at weights 0.7 / 0.3 (one cost step 0.18 outweighs one movement step 0.075).','medium','Reported as a finding; the weight sensitivity study shows where it starts to matter.'],
+ ['With only 8 functions, the smallest two-sided Wilcoxon p is 0.0078, so only unanimous effects survive Holm correction.','medium','Report per-function counts and bootstrap CIs; avoid claims from means alone.'],
+ ['The layer is worse than CATScaler in bursty hours (6.17% vs 5.47% violations).','medium','Reported as a limitation of deciding once per 10-min block.']
+];
+document.getElementById('issueBody').innerHTML=issues.map((x,i)=>`<tr><td>${i+1}</td><td class="small">${x[0]}</td><td><span class="pill ${x[1]==='fixed'?'done':x[1]==='medium'?'running':x[1]==='low'?'todo':'risk'}">${x[1]}</span></td><td class="small">${x[2]}</td></tr>`).join('');
+</script>
+</body>
+</html>
